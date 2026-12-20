@@ -1,0 +1,14 @@
+{
+  "source": "Uploaded by user (ElevenLabs, voice: Athira - Personal, Warm and Encouraging, model eleven_v4)",
+  "original_file": "vo_athira_original.mp3",
+  "master_file": "hook_vo_master.wav",
+  "processing": "trim 0.10s lead, HPF 75Hz, comp 2.5:1, de-ess, +1.5dB @3.5kHz, loudnorm -15 LUFS / TP -1.5 dBTP, 0.2s tail fade",
+  "duration_s": 8.18,
+  "loudness_lufs": -15.1,
+  "word_timings_master_s": [
+    ["Pernah",0.00,0.46],["tak",0.46,0.60],["kita",0.60,0.84],["terfikir?",0.84,1.76],
+    ["Ada",1.76,2.14],["sesuatu",2.14,2.86],["dalam",2.86,3.12],["tubuh",3.12,3.48],["kita,",3.48,3.78],
+    ["yang",3.78,4.28],["bekerja",4.28,4.84],["tanpa",4.84,5.40],["henti,",5.40,5.76],
+    ["sejak",5.76,6.40],["sebelum",6.40,7.06],["kita",7.06,7.26],["dilahirkan.",7.26,7.86]
+  ]
+}
