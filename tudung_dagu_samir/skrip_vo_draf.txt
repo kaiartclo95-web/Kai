@@ -1,0 +1,16 @@
+SKRIP VOICE-OVER MASTER (DRAF — MENUNGGU KELULUSAN)
+Produk: Tudung Sarung Berdagu Samir Ribbed
+Sasaran: ~43 patah perkataan / ~17–18 saat narration
+
+[excited][powerful delivery] Nak muka nampak lebih kecil bila bertudung?
+[energetic] Cuba tudung sarung berdagu samir ni!
+[confident] Kain ribbed, senang sangat nak bentuk.
+[with conviction] Bahagian dagu samir ni yang buat shape muka nampak lebih kecil.
+[friendly] Sebelum checkout, semak pilihan saiz kat halaman produk.
+[excited][with strong emphasis] Jom, klik beg kuning sekarang!
+
+Nota:
+- Tag dalam [ ] ialah emotion cue model ElevenLabs v3, tidak dibaca.
+- Tiada harga / diskaun.
+- Dakwaan hanya daripada maklumat asal: dagu samir, kain ribbed, mudah bentuk, muka nampak lebih kecil.
+- Baris saiz akan ditukar kepada saiz sebenar jika size chart diberikan.
