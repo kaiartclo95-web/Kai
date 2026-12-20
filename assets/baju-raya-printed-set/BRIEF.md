@@ -1,6 +1,6 @@
 # Baju Raya Printed Set — Production Brief (V4.0)
 
-Status: DRAF SKRIP. Menunggu kelulusan sebelum ElevenLabs.
+Status: PREVIEW SIAP (4 video). Skrip diluluskan, VO master dijana sekali. Menunggu kelulusan preview sebelum render final.
 
 ## Fakta produk yang disahkan (dari screenshot asal)
 
@@ -48,3 +48,12 @@ Nota kecil di skrin: *Rujukan sahaja, ralat 1–2 inci.*
 - 03_listing: hanya kawasan produk digunakan. Teks listing, UI telefon dan bulatan
   inset detail asal dibuang (elak magnified popup).
 - 05 dan 06 digunakan sebagai sumber data sahaja, tidak dipaparkan.
+
+## Voice-over master (dijana SEKALI)
+- ElevenLabs `eleven_v3`, premade voice "Jessica", language `ms`, endpoint with-timestamps.
+- Pause panjang dipendekkan, atempo 1.04, EQ, de-ess, kompresi, loudnorm 2-pass.
+- `vo_master.wav`: 20.00 s, -14.5 LUFS, true peak -1.5 dBTP, CTA tamat 18.65 s.
+- `words_master.json`: timestamp setiap perkataan (dari alignment ElevenLabs, tidak perlu Whisper).
+
+## Render
+`cd tools/promo && python3 videos.py <nama_video> <output.mp4>`
