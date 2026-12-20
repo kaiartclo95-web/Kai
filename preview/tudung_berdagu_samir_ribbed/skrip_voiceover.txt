@@ -1,0 +1,15 @@
+SKRIP VOICE-OVER MASTER — Tudung Sarung Berdagu Samir Ribbed
+(ElevenLabs eleven_v3, voice premade "Jessica", 1 generation sahaja)
+
+[excited] Nak tudung yang sekali sarung terus siap?
+[with strong emphasis] Ni dia tudung sarung berdagu samir ribbed!
+[energetic] Kain lembut, sejuk, tak panas langsung.
+Tekstur ribbed cantik, jahitan pun kemas.
+Ada saiz M, L dan XL, pilih ikut panjang depan yang korang suka.
+[powerful delivery] Jangan tunggu, klik beg kuning sekarang!
+
+Master: 20.00 s | -13.9 LUFS integrated | true peak -1.4 dBTP | narration 0.23–19.23 s
+Pemprosesan: potong jeda panjang, tempo 1.07x, EQ, de-esser, compressor, loudnorm 2-pass, limiter oversampled.
+
+SIZE CHART (panjang depan, dari dagu ke bawah — data sama dalam semua sumber):
+M 17 inci | L 19 inci | XL 21 inci  (±1–2 cm)
