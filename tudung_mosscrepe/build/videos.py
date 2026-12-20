@@ -61,26 +61,30 @@ def label_box(c, s, size, kind="bold"):
     return E.text_w(c, s, kind, size), size
 
 
-# --------------------------------------------------------------- beats shared by all videos
-B = dict(hook=(0.0, A["sarung"][0] - 0.12), sarung=(A["sarung"][0] - 0.12, A["kain"][0] - 0.12),
-         kain=(A["kain"][0] - 0.12, A["w_selesa"] - 0.1), selesa=(A["w_selesa"] - 0.1, A["awning"][0] - 0.12),
-         awning=(A["awning"][0] - 0.12, A["w_jahitan"] - 0.1), jahitan=(A["w_jahitan"] - 0.1, A["w_mudah"] - 0.1),
-         stretch=(A["w_mudah"] - 0.1, A["basuh"][0] - 0.12), basuh=(A["basuh"][0] - 0.12, A["final"]),
+# --------------------------------------------------------------- beats shared by all videos (from VO word timings)
+B = dict(hook=(0.0, A["sarung"][0] - .1), sarung=(A["sarung"][0] - .1, A["pin"][0] - .1),
+         pin=(A["pin"][0] - .1, A["kain"][0] - .1), kain=(A["kain"][0] - .1, A["w_lembut"] - .1),
+         lembut=(A["w_lembut"] - .1, A["awning"][0] - .1), awning=(A["awning"][0] - .1, A["final"]),
          final=(A["final"], E.DUR))
 CAP_END = lambda k: B[k][1] - 0.08
+# keyword captions (product-page facts that match each spoken line)
+CAPS = [("sarung", "Sarung Terus, Siap"), ("pin", "Mudah Dipakai"), ("kain", "Mosscrepe Premium"),
+        ("lembut", "Lembut & Selesa")]
 
 
 # ================================================================= VIDEO 01: PREMIUM EDITORIAL
 def v01():
-    seq = [(0.0, "F4_blk_c08", dict(name="hook", z0=1.0, z1=1.06, cy0=.48)),
-           (B["sarung"][0], "mau_c01", dict(z0=1.04, cy0=.55)),
-           (B["kain"][0], "mau_c05", dict(z0=1.32, z1=1.42, cx0=.50, cy0=.64)),
-           (B["selesa"][0], "grn_c07", dict(z0=1.08, cy0=.47)),
-           (B["awning"][0], "blk_c05", dict(name="aw", z0=1.55, z1=1.62, cx0=.46, cy0=.24)),
-           (B["jahitan"][0], "chr_c09", dict(name="seam", z0=1.40, cx0=.52, cy0=.56)),
-           (B["stretch"][0], "mau_c02", dict(z0=1.1, cy0=.42)),
-           (B["basuh"][0], "nav_c03", dict(z0=1.04, cy0=.5)),
-           (B["final"][0], "F1_gry_c04", dict(name="final", z0=1.0, z1=1.05, cy0=.47))]
+    b = B
+    seq = [(0.0, "F4_blk_c08", dict(z0=1.0, z1=1.06, cy0=.48)),
+           (2.1, "blk_c04", dict(z0=1.0, z1=1.04, cy0=.46)),
+           (b["sarung"][0], "mau_c01", dict(z0=1.04, cy0=.55)),
+           (b["pin"][0], "nav_c04", dict(z0=1.0, z1=1.04, cy0=.47)),
+           (b["pin"][0] + 1.2, "grn_c05", dict(z0=1.06, cy0=.47)),
+           (b["kain"][0], "mau_c05", dict(z0=1.32, z1=1.42, cx0=.50, cy0=.64)),
+           (b["lembut"][0], "grn_c07", dict(z0=1.08, cy0=.47)),
+           (b["lembut"][0] + 1.25, "nav_c01", dict(off=.45, z0=1.12, cy0=.5)),
+           (b["awning"][0], "blk_c05s", dict(name="aw", z0=1.55, z1=1.62, cx0=.46, cy0=.24)),
+           (b["final"][0], "F1_gry_c04", dict(name="final", z0=1.0, z1=1.05, cy0=.47))]
 
     def ov(c, t, ctx):
         # hook: kicker + 2-line title, right-aligned on the dark drape
@@ -91,14 +95,10 @@ def v01():
             E.line(c, (xr - 64, 1274 + dy), (xr, 1274 + dy), YELLOW, 3, a, E.ease_out((t - .3) / .4))
             E.draw_text(c, "Mosscrepe", xr, 1356 + dy, "display", 72, WHITE, a, "right", shadow=1)
             E.draw_text(c, "Wajib Ada.", xr, 1436 + dy, "display", 72, WHITE, a, "right", shadow=1)
-        caption(c, t, ctx, "v1sar", ["Sarung Terus, Siap"], B["sarung"][0] + .05, CAP_END("sarung"), SAFE["r"], 1500, align="right")
-        caption(c, t, ctx, "v1kain", ["Lembut & Ringan"], B["kain"][0] + .05, A["w_ringan"] + .9, SAFE["r"], 1500, align="right")
-        caption(c, t, ctx, "v1br", ["Breathable"], A["w_ringan"] + .9, CAP_END("kain"), SAFE["r"], 1500, align="right")
-        caption(c, t, ctx, "v1sel", ["Selesa Seharian"], B["selesa"][0] + .05, CAP_END("selesa"), SAFE["r"], 1500, align="right")
-        caption(c, t, ctx, "v1bas", ["Boleh Basuh Mesin"], B["basuh"][0] + .05, CAP_END("basuh"), SAFE["r"], 1500, align="right")
-        # editorial annotation: thin line from label to the detail, no end cap decoration
-        for (shot, pt, lab, t0, t1, lx, ly) in (("aw", (575, 262), "Awning Lembut", *B["awning"], SAFE["l"], 250),
-                                               ("seam", (664, 1250), "Jahitan Kemas", *B["jahitan"], 560, 1500)):
+        for k, s in CAPS:
+            caption(c, t, ctx, "v1" + k, [s], B[k][0] + .05, CAP_END(k), SAFE["r"], 1500, align="right")
+        # editorial annotation: thin line from label to the awning edge, no end decoration
+        for (shot, pt, lab, t0, t1, lx, ly) in (("aw", (575, 262), "Awning Lembut", *B["awning"], SAFE["l"], 250),):
             p = E.tracked_point(ctx, t, shot, pt)
             a = E.fade(t, t0 + .08, t1 - .1, .2, .15)
             if p is None or a <= 0: continue
@@ -106,10 +106,8 @@ def v01():
             set_w = E.text_w(c, lab, "bold", 40)
             col, sh = auto_col(ctx, "v1" + shot, (lx, ly - 38, lx + set_w, ly + 8))
             E.draw_text(c, lab, lx, ly, "bold", 40, col, a, shadow=sh)
-            if shot == "seam": lx = SAFE["r"] - set_w
-            anchor = (lx + set_w + 14, ly - 12) if shot == "aw" else (lx + set_w / 2, ly - 46)
-            E.line(c, anchor, p, col, 3, a, k)
-        caption(c, t, ctx, "v1str", ["Mudah Stretch"], B["stretch"][0] + .05, CAP_END("stretch"), SAFE["r"], 1500, align="right")
+            E.line(c, (lx + set_w + 14, ly - 12), p, col, 3, a, k)
+        caption(c, t, ctx, "v1kemas", ["Kemas Terletak"], A["awning"][0] + .9, CAP_END("awning"), SAFE["r"], 1500, align="right")
         final_v01(c, t)
     return dict(shots=shots_from(seq), overlays=ov, grade="neutral")
 
@@ -124,7 +122,7 @@ def final_v01(c, t):
     E.line(c, (x + 32, y + 80 + dy), (x + w - 32, y + 80 + dy), CHAR, 2, a * .35)
     for i, s in enumerate(["Semak ukuran &", "pilihan saiz di", "halaman produk"]):
         E.draw_text(c, s, x + 32, y + 132 + i * 46 + dy, "bold", 38, CHAR, a)
-    tc = A["w_klik"] - .1; b = E.fade(t, tc, 99, .3)
+    tc = A["w_cepat"]; b = E.fade(t, tc, 99, .3)
     if b > 0:
         by = 1500 + (1 - E.ease_out((t - tc) / .4)) * 14
         wcta = E.text_w(c, "KLIK BEG KUNING", "xbold", 54)
@@ -139,18 +137,17 @@ def final_v01(c, t):
 
 # ================================================================= VIDEO 02: MODERN PRODUCT DEMO
 def v02():
-    mid = 1.45
+    b = B
     seq = [(0.0, "blk_c09", dict(z0=1.18, z1=1.0, cy0=.45, zease=E.ease_out)),
-           (mid, "mau_c08", dict(z0=1.0, z1=1.08, cy0=.47)),
-           (B["sarung"][0], "grn_c03s", dict(z0=1.25, z1=1.15, cy0=.42)),
-           (B["kain"][0], "nav_c01", dict(off=.45, z0=1.45, z1=1.30, cx0=.50, cy0=.64)),
-           (A["w_ringan"] + .3, "gry_c08", dict(z0=1.0, z1=1.1, cy0=.5)),
-           (B["selesa"][0], "nav_c02", dict(off=.45, z0=1.0, z1=1.08, cy0=.46)),
-           (B["awning"][0], "blk_c04", dict(name="aw", z0=1.0, z1=1.85, cx0=.40, cy0=.30, zease=E.ease_out)),
-           (B["jahitan"][0], "F1_gry_c04", dict(name="seam", off=3.0, z0=1.5, cx0=.5, cy0=.45)),
-           (B["stretch"][0], "nav_c07", dict(z0=1.12, z1=1.0, cy0=.44)),
-           (B["basuh"][0], "chr_c09", dict(z0=1.0, z1=1.1, cy0=.47)),
-           (B["final"][0], "F2_gry_c02", dict(name="final", z0=1.08, z1=1.0, cy0=.47))]
+           (1.45, "mau_c08", dict(z0=1.0, z1=1.08, cy0=.47)),
+           (b["sarung"][0], "grn_c03s", dict(z0=1.25, z1=1.15, cy0=.42)),
+           (b["sarung"][0] + 1.4, "chr_c09", dict(z0=1.0, z1=1.1, cy0=.47)),
+           (b["pin"][0] + .95, "nav_c02", dict(off=.45, z0=1.0, z1=1.08, cy0=.46)),
+           (b["kain"][0], "mau_c01", dict(z0=1.45, z1=1.30, cx0=.50, cy0=.60)),
+           (b["lembut"][0], "nav_c01", dict(off=.45, z0=1.12, z1=1.0, cy0=.5, zease=E.ease_out)),
+           (b["lembut"][0] + 1.35, "gry_c08", dict(z0=1.0, z1=1.1, cy0=.5)),
+           (b["awning"][0], "blk_c04s", dict(name="aw", z0=1.0, z1=1.85, cx0=.40, cy0=.30, zease=E.ease_out)),
+           (b["final"][0], "F2_gry_c02", dict(name="final", z0=1.08, z1=1.0, cy0=.47))]
 
     def cap(t, ctx, c, key, s, t0, t1):     # compact keyword, bottom-centre, white on the dark drape
         a = E.fade(t, t0, t1, .18, .12)
@@ -166,25 +163,21 @@ def v02():
             dy = (1 - E.ease_out((t - .1) / .35)) * 24
             E.draw_text(c, "Tudung Sarung", W / 2 - 50, 1420 + dy, "xbold", 64, WHITE, a, "center", shadow=1)
             E.draw_text(c, "Mosscrepe", W / 2 - 50, 1500 + dy, "xbold", 64, YELLOW, a, "center", shadow=1)
-        cap(t, ctx, c, "v2s", "Sarung Terus, Siap", B["sarung"][0] + .05, CAP_END("sarung"))
-        cap(t, ctx, c, "v2k", "Kain Lembut", B["kain"][0] + .05, A["w_ringan"] + .85)
-        cap(t, ctx, c, "v2r", "Ringan & Breathable", A["w_ringan"] + .85, CAP_END("kain"))
-        cap(t, ctx, c, "v2se", "Selesa Seharian", B["selesa"][0] + .05, CAP_END("selesa"))
-        cap(t, ctx, c, "v2st", "Mudah Stretch", B["stretch"][0] + .05, CAP_END("stretch"))
-        cap(t, ctx, c, "v2b", "Boleh Basuh Mesin", B["basuh"][0] + .05, CAP_END("basuh"))
-        # minimal directional arrows
-        for (shot, pt, lab, t0, t1, lp, side) in (("aw", (487, 356), "Awning Lembut", *B["awning"], (SAFE["l"], 330), "top"),
-                                                 ("seam", (620, 1050), "Jahitan Kemas", *B["jahitan"], (SAFE["l"], 1500), "bot")):
+        caps2 = dict(CAPS); caps2["kain"] = "Jatuh Cantik"
+        for k, s in caps2.items():
+            cap(t, ctx, c, "v2" + k, s, B[k][0] + .05, CAP_END(k))
+        # minimal directional arrow
+        for (shot, pt, lab, t0, t1, lp) in (("aw", (487, 356), "Awning Lembut", *B["awning"], (SAFE["l"], 330)),):
             p = E.tracked_point(ctx, t, shot, pt)
-            a = E.fade(t, t0 + .25 if shot == "aw" else t0 + .08, t1 - .08, .18, .12)
+            a = E.fade(t, t0 + .3, t1 - .08, .18, .12)
             if p is None or a <= 0: continue
-            col = CHAR if side == "top" else WHITE
-            E.draw_text(c, lab, lp[0], lp[1], "xbold", 40, col, a, shadow=0 if side == "top" else 1)
+            col = CHAR
+            E.draw_text(c, lab, lp[0], lp[1], "xbold", 40, col, a)
             lw = E.text_w(c, lab, "xbold", 40)
-            s0 = (lp[0] + lw + 16, lp[1] - 14) if side == "top" else (lp[0] + lw * .5, lp[1] - 52)
-            d = math.hypot(p[0] - s0[0], p[1] - s0[1]); ang = math.atan2(p[1] - s0[1], p[0] - s0[0])
+            s0 = (lp[0] + lw + 16, lp[1] - 14)
+            ang = math.atan2(p[1] - s0[1], p[0] - s0[0])
             tip = (p[0] - 14 * math.cos(ang), p[1] - 14 * math.sin(ang))
-            k = E.ease_out((t - t0 - .1) / .3)
+            k = E.ease_out((t - t0 - .35) / .3)
             E.line(c, s0, tip, col, 3, a, k)
             if k > .95: E.chevron(c, tip, ang, col, 3, a, 16)
         final_v02(c, t)
@@ -195,7 +188,7 @@ def final_v02(c, t):
     t0 = B["final"][0]; a = E.fade(t, t0 + .1, 99, .3)
     if a <= 0: return
     x, y, w = SAFE["l"], 1160, 500
-    tc = A["w_klik"] - .1; b = E.fade(t, tc, 99, .3)
+    tc = A["w_cepat"]; b = E.fade(t, tc, 99, .3)
     h = 236 + 118 * E.ease_out((t - tc) / .4) if t > tc else 236
     c.save(); E.rrect(c, x, y, w, h, 20); c.set_source_rgba(.09, .09, .1, .78 * a); c.fill(); c.restore()
     E.draw_text(c, "PANDUAN SAIZ", x + 32, y + 56, "semi", 30, YELLOW, a, track=4)
@@ -212,16 +205,17 @@ def final_v02(c, t):
 # ================================================================= VIDEO 03: CLEAN FASHION COMMERCIAL
 def v03():
     X = .2   # 6-frame cross-dissolves
-    seq = [(0.0, "blk_c08", dict(z0=1.0, z1=1.07, cy0=.47)),
-           (1.55, "gry_c08", dict(xfade=X, z0=1.02, z1=1.08, cy0=.46)),
-           (B["sarung"][0], "nav_c04", dict(xfade=X, z0=1.0, z1=1.06, cy0=.47)),
-           (B["kain"][0], "mau_c08", dict(xfade=X, z0=1.20, z1=1.30, cy0=.60)),
-           (B["selesa"][0], "grn_c05", dict(xfade=X, z0=1.0, z1=1.06, cy0=.47)),
-           (B["awning"][0], "nav_c03", dict(name="aw", xfade=X, z0=1.55, z1=1.62, cx0=.44, cy0=.22)),
-           (B["jahitan"][0], "mau_c01", dict(name="seam", xfade=X, z0=1.35, z1=1.42, cx0=.5, cy0=.55)),
-           (B["stretch"][0], "grn_c03s", dict(xfade=X, z0=1.15, z1=1.2, cy0=.42)),
-           (B["basuh"][0], "nav_c07", dict(xfade=X, z0=1.0, z1=1.05, cy0=.47)),
-           (B["final"][0], "F3_mau_c05", dict(name="final", xfade=X, z0=1.0, z1=1.07, cy0=.46))]
+    b = B
+    seq = [(0.0, "blk_c04", dict(z0=1.0, z1=1.07, cy0=.47)),
+           (1.75, "mau_c01", dict(xfade=X, z0=1.0, z1=1.06, cy0=.48)),
+           (b["sarung"][0], "nav_c04", dict(xfade=X, z0=1.0, z1=1.06, cy0=.47)),
+           (b["sarung"][0] + 1.4, "blk_c08", dict(xfade=X, z0=1.0, z1=1.05, cy0=.47)),
+           (b["pin"][0] + 1.05, "nav_c07", dict(xfade=X, z0=1.0, z1=1.05, cy0=.47)),
+           (b["kain"][0], "mau_c08", dict(xfade=X, z0=1.20, z1=1.30, cy0=.60)),
+           (b["lembut"][0], "grn_c07", dict(xfade=X, z0=1.0, z1=1.06, cy0=.47)),
+           (b["lembut"][0] + 1.25, "mau_c02", dict(xfade=X, z0=1.04, z1=1.08, cy0=.45)),
+           (b["awning"][0], "nav_c03s", dict(name="aw", xfade=X, z0=1.55, z1=1.62, cx0=.44, cy0=.22)),
+           (b["final"][0], "F3_mau_c05", dict(name="final", xfade=X, z0=1.0, z1=1.07, cy0=.46))]
 
     def cap(t, ctx, c, key, s, t0, t1, y=1480):   # centred, subtle motion, thin underline reveal
         a = E.fade(t, t0, t1, .35, .25)
@@ -241,24 +235,18 @@ def v03():
             E.draw_text(c, "Mosscrepe", W / 2 - 50, 1462 + dy, "display", 70, WHITE, a, "center", shadow=1)
             k = E.ease_out((t - .6) / .6)
             E.line(c, (W / 2 - 50 - 90, 1492 + dy), (W / 2 - 50 + 90, 1492 + dy), YELLOW, 3, a, k)
-        cap(t, ctx, c, "v3s", "Sarung Terus, Siap", B["sarung"][0] + .1, CAP_END("sarung"))
-        cap(t, ctx, c, "v3k", "Lembut & Ringan", B["kain"][0] + .1, CAP_END("kain"))
-        cap(t, ctx, c, "v3se", "Selesa Seharian", B["selesa"][0] + .1, CAP_END("selesa"))
-        cap(t, ctx, c, "v3st", "Mudah Dibentuk", B["stretch"][0] + .1, CAP_END("stretch"))
-        cap(t, ctx, c, "v3b", "Boleh Basuh Mesin", B["basuh"][0] + .1, CAP_END("basuh"))
-        # minimal underline that traces the detail, plus a small label
-        for (shot, pt, lab, t0, t1, span, ly) in (("aw", (550, 235), "Awning Lembut", *B["awning"], 150, 1480),
-                                                 ("seam", (645, 1020), "Jahitan Kemas", *B["jahitan"], 0, 1480)):
+        caps3 = dict(CAPS); caps3["kain"] = "Jatuh Cantik"
+        for k, s in caps3.items():
+            cap(t, ctx, c, "v3" + k, s, B[k][0] + .1, CAP_END(k))
+        # minimal arc that hugs the awning edge, plus a small label
+        for (shot, pt, lab, t0, t1, span, ly) in (("aw", (550, 235), "Awning Kemas Terletak", *B["awning"], 150, 1480),):
             p = E.tracked_point(ctx, t, shot, pt)
             a = E.fade(t, t0 + .15, t1 - .1, .3, .2)
             if p is None or a <= 0: continue
             k = E.ease_out((t - t0 - .2) / .45)
-            if shot == "aw":     # arc hugging the awning edge, a little above it
-                c.set_source_rgba(*WHITE, a); c.set_line_width(3); c.set_line_cap(1)
-                c.arc_negative(p[0], p[1] + span * .9, span, -math.pi / 2 + .9 * k, -math.pi / 2 - .9 * k)
-                c.stroke()
-            else:                # vertical stroke along the centre seam
-                E.line(c, (p[0], p[1] - 110), (p[0], p[1] + 110), WHITE, 3, a * .9, k)
+            c.set_source_rgba(*WHITE, a); c.set_line_width(3); c.set_line_cap(1)
+            c.arc_negative(p[0], p[1] + span * .9, span, -math.pi / 2 + .9 * k, -math.pi / 2 - .9 * k)
+            c.stroke()
             w = E.text_w(c, lab, "bold", 46)
             col, sh = auto_col(ctx, "v3" + shot, (W / 2 - 50 - w / 2, ly - 46, W / 2 - 50 + w / 2, ly + 30))
             E.draw_text(c, lab, W / 2 - 50, ly, "bold", 46, col, a, "center", shadow=sh)
@@ -278,7 +266,7 @@ def final_v03(c, t):
     E.draw_text(c, "PANDUAN SAIZ", cx, 1240, "semi", 30, YELLOW, a, "center", track=6)
     E.draw_text(c, "Semak ukuran & pilihan saiz", cx, 1300, "bold", 38, WHITE, a, "center", shadow=1)
     E.draw_text(c, "di halaman produk", cx, 1348, "bold", 38, WHITE, a, "center", shadow=1)
-    tc = A["w_klik"] - .1; b = E.fade(t, tc, 99, .4)
+    tc = A["w_cepat"]; b = E.fade(t, tc, 99, .4)
     if b > 0:
         E.line(c, (cx - 40, 1398), (cx + 40, 1398), WHITE, 2, b * .6)
         E.draw_text(c, "KLIK BEG KUNING", cx, 1480, "xbold", 54, WHITE, b, "center", shadow=1)
@@ -291,18 +279,21 @@ def final_v03(c, t):
 
 # ================================================================= VIDEO 04: HIGH-RETENTION MINIMAL
 def v04():
+    b = B
     seq = [(0.0, "blk_c05", dict(z0=1.35, z1=1.0, cy0=.36, zease=E.ease_out)),
            (0.95, "mau_c02", dict(z0=1.12, z1=1.0, cy0=.42, zease=E.ease_out)),
-           (1.95, "grn_c07", dict(z0=1.15, z1=1.0, cy0=.44, zease=E.ease_out)),
-           (B["sarung"][0], "nav_c02", dict(off=.45, z0=1.0, z1=1.12, cy0=.46)),
-           (B["kain"][0], "mau_c05", dict(z0=1.30, z1=1.45, cx0=.5, cy0=.66)),
-           (A["w_ringan"] + .3, "gry_c03", dict(z0=1.25, z1=1.15, cy0=.6)),
-           (B["selesa"][0], "blk_c04", dict(z0=1.2, z1=1.05, cy0=.42, zease=E.ease_out)),
-           (B["awning"][0], "gry_c08", dict(name="aw", z0=1.7, z1=1.75, cx0=.45, cy0=.22)),
-           (B["jahitan"][0], "chr_c09", dict(name="seam", z0=1.45, z1=1.5, cx0=.52, cy0=.56)),
-           (B["stretch"][0], "grn_c03s", dict(z0=1.3, z1=1.12, cy0=.42, zease=E.ease_out)),
-           (B["basuh"][0], "blk_c09", dict(z0=1.12, z1=1.0, cy0=.47, zease=E.ease_out)),
-           (B["final"][0], "F4_blk_c08", dict(name="final", z0=1.1, z1=1.0, cy0=.47, zease=E.ease_out))]
+           (1.9, "grn_c07", dict(z0=1.15, z1=1.0, cy0=.44, zease=E.ease_out)),
+           (2.75, "nav_c02", dict(off=.45, z0=1.12, z1=1.0, cy0=.46, zease=E.ease_out)),
+           (b["sarung"][0], "grn_c03s", dict(z0=1.3, z1=1.12, cy0=.42, zease=E.ease_out)),
+           (b["sarung"][0] + 1.0, "blk_c09", dict(z0=1.12, z1=1.0, cy0=.47, zease=E.ease_out)),
+           (b["pin"][0], "mau_c05", dict(z0=1.30, z1=1.42, cx0=.5, cy0=.62)),
+           (b["pin"][0] + 1.15, "chr_c09", dict(z0=1.2, z1=1.05, cy0=.46, zease=E.ease_out)),
+           (b["kain"][0], "mau_c01", dict(z0=1.4, z1=1.3, cy0=.6)),
+           (b["kain"][0] + 1.05, "gry_c03", dict(z0=1.25, z1=1.15, cy0=.6)),
+           (b["lembut"][0], "nav_c07", dict(z0=1.15, z1=1.0, cy0=.46, zease=E.ease_out)),
+           (b["lembut"][0] + 1.25, "blk_c04", dict(z0=1.2, z1=1.05, cy0=.42, zease=E.ease_out)),
+           (b["awning"][0], "gry_c08s", dict(name="aw", z0=1.7, z1=1.75, cx0=.45, cy0=.22)),
+           (b["final"][0], "F4_blk_c08", dict(name="final", z0=1.1, z1=1.0, cy0=.47, zease=E.ease_out))]
 
     def cap(t, ctx, c, key, s, t0, t1, accent=False):  # bold compact pill, left, scale-in
         a = E.fade(t, t0, t1, .12, .1)
@@ -330,15 +321,10 @@ def v04():
             c.set_source_rgba(*YELLOW, a); c.rectangle(-18, 36, (w + 36) * k, 74); c.fill()
             E.draw_text(c, "WAJIB ADA!", 0, 92, "xbold", 70, WHITE if k < .5 else CHAR, a, shadow=1 if k < .5 else 0)
             c.restore()
-        cap(t, ctx, c, "v4s", "Sarung Terus, Siap", B["sarung"][0] + .03, CAP_END("sarung"))
-        cap(t, ctx, c, "v4k", "Lembut & Ringan", B["kain"][0] + .03, A["w_ringan"] + .3 - .05)
-        cap(t, ctx, c, "v4r", "Breathable", A["w_ringan"] + .3, CAP_END("kain"))
-        cap(t, ctx, c, "v4se", "Selesa Seharian", B["selesa"][0] + .03, CAP_END("selesa"))
-        cap(t, ctx, c, "v4st", "Mudah Stretch", B["stretch"][0] + .03, CAP_END("stretch"))
-        cap(t, ctx, c, "v4b", "Boleh Basuh Mesin", B["basuh"][0] + .03, CAP_END("basuh"), accent=True)
-        # thin outline box around the detail
-        for (shot, pt, lab, t0, t1, bw, bh) in (("aw", (550, 335), "Awning Lembut", *B["awning"], 360, 100),
-                                               ("seam", (664, 1250), "Jahitan Kemas", *B["jahitan"], 110, 300)):
+        for k, s in CAPS:
+            cap(t, ctx, c, "v4" + k, s, B[k][0] + .03, CAP_END(k), accent=(k == "lembut"))
+        # thin outline box around the awning
+        for (shot, pt, lab, t0, t1, bw, bh) in (("aw", (600, 316), "Awning Kemas", *B["awning"], 340, 96),):
             p = E.tracked_point(ctx, t, shot, pt)
             a = E.fade(t, t0 + .06, t1 - .06, .12, .1)
             if p is None or a <= 0: continue
@@ -358,7 +344,7 @@ def final_v04(c, t):
     E.draw_text(c, "PANDUAN SAIZ", x + 30, y + 52, "xbold", 30, CHAR, a, track=4)
     E.draw_text(c, "Semak ukuran & saiz", x + 30, y + 104, "bold", 36, CHAR, a)
     E.draw_text(c, "di halaman produk", x + 30, y + 148, "bold", 36, CHAR, a)
-    tc = A["w_klik"] - .1; b = E.fade(t, tc, 99, .15)
+    tc = A["w_cepat"]; b = E.fade(t, tc, 99, .15)
     if b > 0:
         pulse = 1 + .025 * math.sin((t - tc) * 5) if t > tc + .3 else 1 + .08 * (1 - E.ease_out((t - tc) / .3))
         wc = E.text_w(c, "KLIK BEG KUNING", "xbold", 56)
@@ -378,7 +364,7 @@ VIDEOS = {1: ("01_premium_editorial", v01), 2: ("02_product_demo", v02),
 if __name__ == "__main__":
     which = list(VIDEOS) if sys.argv[1] == "all" else [int(sys.argv[1])]
     os.makedirs(OUT, exist_ok=True)
-    print("timing:", "ESTIMATED (no VO yet)" if ESTIMATED else "from VO alignment", {k: v for k, v in A.items()})
+    print("timing from VO alignment:", A)
     for n in which:
         name, fn = VIDEOS[n]
         E.render(fn(), f"{OUT}/{name}_PREVIEW.mp4", VO)

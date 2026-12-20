@@ -7,12 +7,18 @@ awning lembut; jahitan kemas & tahan lama; stretchable & mudah dibentuk.
 **Tiada size chart / KG / ukuran dalam sumber.** Scene akhir paparkan "Semak ukuran & pilihan saiz di halaman produk". Tiada ukuran direka.
 Tiada harga dipaparkan.
 
-## Skrip VO master (42 patah perkataan, semua dakwaan dari sumber)
-> Korang! Tudung sarung mosscrepe ni memang wajib ada! Sarung terus, siap. Kain mosscrepe lembut, ringan dan breathable,
-> selesa pakai seharian. Awning lembut, jahitan kemas, mudah stretch dan bentuk. Boleh basuh mesin lagi!
-> Semak saiz kat halaman produk. Cepat, klik beg kuning sekarang!
+## VO master (fail pengguna: ElevenLabs, Athira – Personal, Warm and Encouraging, eleven_v4)
+Transkripsi (Whisper small, timestamp perkataan):
+> Korang! Tudung sarung mosscrepe ni memang wajib ada! Sarung terus, siap. Tak perlu pin, tak perlu gosok lama.
+> Kain mosscrepe jatuh cantik, lembut dan selesa dipakai seharian. Tengok awning dia, kemas terletak!
+> Pilih saiz ikut panduan dalam video ni. Cepat, klik beg kuning sekarang!
 
-Diubah daripada draf pertama: "tak perlu pin, tak perlu gosok lama" dan "panduan saiz dalam video ni" dibuang, kerana tiada dalam sumber.
+- Asal: 20.04s, -26.8 LUFS, puncak -7.6 dBFS, suara sampai 19.86s (terlalu rapat dengan hujung).
+- Proses (`build/prep_vo_file.py`): 4 jeda >0.3s dipendekkan ke ~0.2s (hanya dalam senyap), HPF, EQ, de-ess, compress 3:1,
+  loudnorm 2-pass, limiter, pad tepat 20.000s (960000 sampel @48kHz).
+- Master `vo/vo_master_20s.wav`: **-14.3 LUFS, true peak -1.4 dBTP, tiada clipping, suara tamat 19.38s.**
+- Nota fakta: "tak perlu pin, tak perlu gosok lama" dan "jatuh cantik" tiada dalam halaman produk (disebut oleh VO sahaja;
+  kapsyen guna fakta halaman produk). "Panduan dalam video" = panel PANDUAN SAIZ, kerana tiada size chart dalam sumber.
 
 ## Footage
 9 klip AI (720×1280, 24fps, 8s). Setiap klip bertukar warna hitam → mauve → hijau → navy → kelabu dengan transisi ghosting.
@@ -34,8 +40,9 @@ Pointer awning & jahitan dijejak (Lucas-Kanade) supaya ikut pergerakan kepala.
 2. ElevenLabs `text-to-speech/{voice}/with-timestamps` (SEKALI sahaja) → `build/master_vo.py resp.json vo/`
    (EQ, de-ess, compress 3:1, loudnorm 2-pass -14 LUFS, limiter, pad tepat 20s, word timings)
 3. `build/videos.py all <plates> <out> vo/vo_master_20s.wav vo/alignment.json`
+   (untuk VO fail pengguna: `build/prep_vo_file.py vo.mp3 whisper_words.json vo/` menggantikan langkah 2)
 
 ## Status
-- [x] Preview visual (timing anggaran, tanpa suara)
-- [ ] VO master: menunggu kebenaran untuk guna ElevenLabs
-- [ ] Render semula disegerakkan dengan timestamp VO sebenar, QC, preview akhir
+- [x] VO master (fail Athira daripada pengguna, tiada kredit ElevenLabs digunakan oleh Claude)
+- [x] 4 preview disegerakkan dengan timestamp VO (`preview/`), QC: 600 frame, 1080×1920, 30fps, 20.000s, -14.3 LUFS / -1.4 dBTP, 0 black frame
+- [ ] Kelulusan preview → export final
