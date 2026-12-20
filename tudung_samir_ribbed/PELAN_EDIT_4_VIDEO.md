@@ -35,7 +35,18 @@ Size chart mula pada 14.4s (f432) supaya ada ~5.6s masa bacaan. CTA "KLIK BEG KU
 
 Font: Plus Jakarta Sans (V01/V03), Inter (V02/V04). Margin: L80 / R180 / T180 / B320.
 
+## Data produk (disahkan daripada screenshot halaman produk)
+- Nama: Sarung Berdagu Samir Ribbed Pleated Hijab. "Sarung" disahkan oleh nama produk dan ulasan ("mudah disarung").
+- Size chart yang digunakan: **panjang depan dari dagu ke bawah, M 17 / L 19 / XL 21 inci** (ukuran ini konsisten dalam semua sumber).
+- Tidak dipaparkan: ukuran belakang, kerana sumber bercanggah (teks: M27/L29/XL32 "dari atas kepala"; infografik: M30/L32 "dari awning ke belakang"). Bukaan muka ±10.5 inci sama untuk semua saiz.
+- Tiada data berat (KG), jadi saiz tidak dicadangkan berdasarkan berat.
+- Toleransi ±1–2 cm (daripada infografik).
+
+## Preview v1 (`preview_v1/`)
+Imej: gambar rasmi produk sebagai satu-satunya visual full-screen (crop/reframe, tanpa PIP). Video akan dirender semula bila footage sebenar tersedia.
+Renderer: `render/render.py <1-4> <imej> vo_master_20s.wav <font_dir> <out.mp4>`; fon: Inter dan Plus Jakarta Sans (OFL).
+QC: 4 × 600 frame, 1080×1920, 30fps, 20.000s, -14.1 LUFS / -1.1 dBTP, audio identik, 0 black frame.
+
 ## Menunggu
-- [ ] Footage produk (model memakai, close-up dagu, tekstur ribbed, demo sarung)
-- [ ] Size chart / screenshot halaman produk
-- [ ] Pengesahan dakwaan "Sarung je, terus siap"
+- [ ] Kelulusan preview
+- [ ] (Pilihan) footage video sebenar untuk menggantikan imej statik
