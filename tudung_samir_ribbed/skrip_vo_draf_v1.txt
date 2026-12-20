@@ -1,0 +1,22 @@
+TUDUNG BERDAGU SAMIR RIBBED — MASTER VO SCRIPT (DRAF v1, BELUM DILULUSKAN)
+Sasaran: ~16–17 saat narration dalam video 20 saat | 42 patah perkataan (tag tidak dikira)
+
+[excited][powerful delivery] Nak muka nampak lebih kecil?
+[energetic] Cuba tudung berdagu samir ribbed ni!
+[with conviction] Bahagian dagu dah siap terbentuk, jadi shape muka nampak lebih kecil dan kemas.
+[confident] Kain ribbed bertekstur, nampak elegan.
+[energetic] Sarung je, terus siap.
+[friendly] Semak pilihan saiz kat bawah.
+[excited][with strong emphasis] Klik beg kuning sekarang!
+
+--- Peta timing anggaran (dimuktamadkan selepas Whisper) ---
+0.0–2.5s   HOOK            "Nak muka nampak lebih kecil?"
+2.5–4.5s   PRODUK          "Cuba tudung berdagu samir ribbed ni!"
+4.5–9.5s   KELEBIHAN UTAMA dagu terbentuk -> muka nampak kecil & kemas   (pointer: dagu)
+9.5–12.0s  DETAIL          kain ribbed bertekstur                        (close-up tekstur)
+12.0–13.5s FUNGSI          sarung je, terus siap                         (perlu disahkan)
+13.5–20.0s SCENE AKHIR     size chart + produk + KLIK BEG KUNING (kekal hingga tamat)
+
+--- Dakwaan yang perlu disahkan daripada sumber produk ---
+* "Sarung je, terus siap" (instant/tanpa pin) — buang jika tidak tepat.
+* Size chart / pilihan saiz — belum diterima.
