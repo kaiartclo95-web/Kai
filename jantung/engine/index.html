@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ---------- setup ----------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Inter Display", "Inter", sans-serif';
+const RED = [235, 40, 60], GOLD = [242, 196, 110], WHITE = [245, 240, 236];
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = x => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, t) => a + (b - a) * t;
+let rng = 1234567; const rnd = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+
+let TL = null;            // timeline injected by renderer
+let SAFE_TOP = 230, SAFE_BOTTOM = 1520;   // critical info kept between these y values; right rail x < 900
+
+// ---------- film grain ----------
+const grains = [];
+for (let g = 0; g < 6; g++) {
+  const c = document.createElement('canvas'); c.width = 540; c.height = 960;
+  const x = c.getContext('2d'); const im = x.createImageData(540, 960);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i+1] = im.data[i+2] = v; im.data[i+3] = 255; }
+  x.putImageData(im, 0, 0); grains.push(c);
+}
+
+// ---------- heartbeat ----------
+// pulse 0..1 with lub-dub shape
+function beatAt(t, bpm = 70) {
+  const p = 60 / bpm; const ph = ((t % p) + p) % p;
+  return Math.exp(-Math.pow(ph / 0.055, 2)) + 0.6 * Math.exp(-Math.pow((ph - 0.27) / 0.06, 2));
+}
+// global heart state: rate & amplitude change across the story (set per scene)
+function heartState(t) {
+  const s = TL.heart; // [{t, bpm, amp}]
+  let a = s[0], b = s[s.length - 1];
+  for (let i = 0; i < s.length - 1; i++) if (t >= s[i].t && t < s[i+1].t) { a = s[i]; b = s[i+1]; break; }
+  const k = b.t > a.t ? ease((t - a.t) / (b.t - a.t)) : 1;
+  return { amp: lerp(a.amp, b.amp, t >= s[s.length-1].t ? 1 : k), bpm: a.bpm };
+}
+// integrate beat phase so bpm changes don't jump
+let beatClock = { t: 0, phase: 0 };
+function pulse(t) {
+  const hs = heartState(t);
+  // deterministic phase: integrate in fixed steps from 0 (cache)
+  if (t < beatClock.t) beatClock = { t: 0, phase: 0 };
+  while (beatClock.t < t) { const dt = Math.min(1/120, t - beatClock.t); beatClock.phase += dt * heartState(beatClock.t).bpm / 60; beatClock.t += dt; }
+  const ph = (beatClock.phase % 1) * 60 / 70;   // map to 70bpm shape
+  return beatAt(ph, 70) * hs.amp;
+}
+
+// ---------- background ----------
+function background(t, warmth = 1, goldMix = 0) {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#050407'; ctx.fillRect(0, 0, W, H);
+  const p = pulse(t);
+  const col = [lerp(120, 150, goldMix), lerp(10, 95, goldMix), lerp(24, 30, goldMix)];
+  const g = ctx.createRadialGradient(W/2, H*0.42, 50, W/2, H*0.45, 1200);
+  g.addColorStop(0, rgba(col, (0.38 + 0.18 * p) * warmth));
+  g.addColorStop(0.45, rgba(col, 0.10 * warmth));
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function bokeh(t, n = 26, col = RED, alpha = 0.5) {
+  ctx.globalCompositeOperation = 'lighter';
+  rng = 99;
+  for (let i = 0; i < n; i++) {
+    const bx = rnd() * W, by = rnd() * H, r = 8 + rnd() * 40, sp = 6 + rnd() * 18, ph = rnd() * 6;
+    const y = ((by - t * sp) % H + H) % H, x = bx + Math.sin(t * 0.3 + ph) * 20;
+    const a = alpha * (0.15 + 0.25 * rnd()) * (0.6 + 0.4 * Math.sin(t + ph));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2*r, 2*r);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function finish(t, dim = 0) {
+  // vignette
+  const v = ctx.createRadialGradient(W/2, H/2, 650, W/2, H/2, 1350);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.85)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+  // grain
+  ctx.globalAlpha = 0.07; ctx.globalCompositeOperation = 'overlay';
+  ctx.drawImage(grains[Math.floor(t * 24) % grains.length], 0, 0, W, H);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------- glowing heart (particles) ----------
+const HEART = [];
+(function () {
+  rng = 4242;
+  for (let i = 0; i < 1500; i++) {
+    const a = rnd() * Math.PI * 2;
+    const edge = rnd() < 0.62; const s = edge ? 1 - Math.pow(rnd(), 3) * 0.12 : Math.sqrt(rnd()) * 0.9;
+    const x = 16 * Math.pow(Math.sin(a), 3), y = -(13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a));
+    HEART.push({ x: x * s, y: y * s, r: 0.8 + rnd() * 2.6, ph: rnd() * 6.28, sx: (rnd() - .5) * 2, sy: (rnd() - .5) * 2, edge });
+  }
+})();
+function heart(t, cx, cy, size, alpha = 1, col = RED, scatter = 0) {
+  if (alpha <= 0) return;
+  const p = pulse(t); const k = size * (1 + 0.07 * p) / 16;
+  ctx.globalCompositeOperation = 'lighter';
+  // core glow
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 1.9);
+  g.addColorStop(0, rgba(col, alpha * (0.30 + 0.30 * p))); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.fillRect(cx - size*2, cy - size*2, size*4, size*4);
+  for (const q of HEART) {
+    const drift = scatter * 900;
+    const x = cx + q.x * k + Math.sin(t * 1.3 + q.ph) * 1.5 + q.sx * drift + Math.sin(q.ph + t) * scatter * 40;
+    const y = cy + q.y * k + Math.cos(t * 1.1 + q.ph) * 1.5 + q.sy * drift - scatter * scatter * 500;
+    const a = alpha * (q.edge ? 0.75 : 0.35) * (0.6 + 0.4 * Math.sin(t * 2 + q.ph)) * (1 - scatter * 0.8);
+    ctx.fillStyle = rgba([Math.min(255, col[0] + 20), col[1] + 40 * p, col[2] + 40 * p], a);
+    ctx.beginPath(); ctx.arc(x, y, q.r * (1 + 0.4 * p), 0, 6.283); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------- ECG ----------
+function ecgShape(u) { // u in beats (0..1 per beat)
+  const f = ((u % 1) + 1) % 1;
+  const gauss = (c, w, a) => a * Math.exp(-Math.pow((f - c) / w, 2));
+  return gauss(0.12, 0.03, 0.12) - gauss(0.255, 0.008, 0.15) + gauss(0.28, 0.011, 1.0) - gauss(0.305, 0.01, 0.3) + gauss(0.52, 0.05, 0.22);
+}
+function ecg(t, y, alpha = 1, opts = {}) {
+  if (alpha <= 0) return;
+  const amp = (opts.amp ?? 1) * 190, speed = opts.speed ?? 420, flat = opts.flat ?? 0; // flat 0..1 → flatline
+  const beatsPerPx = (opts.bpm ?? 70) / 60 / speed;
+  const head = W * 0.80;   // drawing head position
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const [lw, a] of [[16, 0.10], [7, 0.25], [3, 1]]) {
+    ctx.beginPath();
+    for (let x = 0; x <= head; x += 3) {
+      const tx = t - (head - x) / speed;           // the time this sample was drawn
+      const fl = opts.flatAt != null ? clamp((tx - opts.flatAt) / 0.4) : flat;
+      const v = ecgShape(tx * (opts.bpm ?? 70) / 60) * (1 - fl);
+      const yy = y - v * amp;
+      x === 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    const fade = ctx.createLinearGradient(0, 0, head, 0);
+    fade.addColorStop(0, rgba(opts.col ?? RED, 0)); fade.addColorStop(0.35, rgba(opts.col ?? RED, a * alpha)); fade.addColorStop(1, rgba([255, 200, 205], a * alpha));
+    ctx.strokeStyle = fade; ctx.lineWidth = lw; ctx.stroke();
+  }
+  // head dot
+  const fl = opts.flatAt != null ? clamp((t - opts.flatAt) / 0.4) : flat;
+  const hy = y - ecgShape(t * (opts.bpm ?? 70) / 60) * (1 - fl) * amp;
+  const g = ctx.createRadialGradient(head, hy, 0, head, hy, 40);
+  g.addColorStop(0, `rgba(255,230,230,${alpha})`); g.addColorStop(1, 'rgba(255,60,80,0)');
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(head - 40, hy - 40, 80, 80); ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------- human silhouette ----------
+function silhouette(t, cx, cy, s, alpha) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.ellipse(0, -330, 95, 118, 0, 0, Math.PI * 2);                       // head
+  ctx.moveTo(-60, -215); ctx.quadraticCurveTo(-55, -175, -70, -160);     // neck
+  ctx.bezierCurveTo(-200, -140, -300, -100, -320, 60);                   // left shoulder
+  ctx.lineTo(-340, 520); ctx.moveTo(60, -215); ctx.quadraticCurveTo(55, -175, 70, -160);
+  ctx.bezierCurveTo(200, -140, 300, -100, 320, 60); ctx.lineTo(340, 520);
+  ctx.lineWidth = 3 / s; ctx.strokeStyle = rgba(WHITE, 0.55 * alpha); ctx.stroke();
+  const fill = ctx.createLinearGradient(0, -450, 0, 520);
+  fill.addColorStop(0, rgba(WHITE, 0.06 * alpha)); fill.addColorStop(1, rgba(WHITE, 0));
+  ctx.restore();
+}
+
+// ---------- text ----------
+function text(str, x, y, size, opts = {}) {
+  const a = opts.alpha ?? 1; if (a <= 0) return;
+  ctx.font = `${opts.weight ?? 700} ${size}px ${FONT}`;
+  ctx.textAlign = opts.align ?? 'center'; ctx.textBaseline = 'middle';
+  if (opts.spacing) ctx.letterSpacing = opts.spacing + 'px'; else ctx.letterSpacing = '0px';
+  if (opts.glow) { ctx.shadowColor = rgba(opts.glow, 0.8 * a); ctx.shadowBlur = opts.glowSize ?? 30; }
+  ctx.fillStyle = rgba(opts.col ?? WHITE, a);
+  ctx.fillText(str, x, y);
+  ctx.shadowBlur = 0; ctx.letterSpacing = '0px';
+}
+function inOut(lt, dur, fi = 0.35, fo = 0.3) { return clamp(lt / fi) * clamp((dur - lt) / fo); }
+
+// ---------- captions (word-synced) ----------
+function captions(t) {
+  const ch = TL.chunks.find(c => t >= c.start && t < c.end); if (!ch) return;
+  const words = ch.words, size = ch.size ?? 58, lineH = size * 1.28;
+  ctx.font = `800 ${size}px ${FONT}`;
+  // wrap into lines (max width 900)
+  const lines = [[]]; let lw = 0; const space = ctx.measureText(' ').width;
+  const tot = words.reduce((s, w) => s + ctx.measureText(w.w).width + space, 0);
+  const maxW = tot > 900 ? Math.min(900, tot / Math.ceil(tot / 900) + 60) : 900;
+  for (const w of words) { const ww = ctx.measureText(w.w).width; if (lw + ww > maxW && lines[lines.length-1].length) { lines.push([]); lw = 0; } lines[lines.length-1].push({ ...w, ww }); lw += ww + space; }
+  const y0 = (TL.captionY ?? 1300) - (lines.length - 1) * lineH / 2;
+  const appear = ch.start <= 0 ? 1 : easeOut((t - ch.start) / 0.25);
+  lines.forEach((ln, i) => {
+    const total = ln.reduce((s, w) => s + w.ww, 0) + space * (ln.length - 1);
+    let x = W / 2 - total / 2;
+    for (const w of ln) {
+      const active = t >= w.s - 0.03 || w.s <= 0.05; const now = t >= w.s - 0.03 && t < w.e + 0.05;
+      const key = ch.keys && ch.keys.includes(w.w.toLowerCase().replace(/[^a-z0-9,]/g, ''));
+      const col = key ? (ch.keyCol === 'gold' ? GOLD : [255, 92, 108]) : WHITE;
+      const a = (active ? 1 : 0.38) * appear;
+      const pop = now ? 1 + 0.06 * (1 - clamp((t - w.s) / 0.2)) : 1;
+      ctx.save(); ctx.translate(x + w.ww / 2, y0 + i * lineH + (1 - appear) * 20); ctx.scale(pop, pop);
+      ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 10; ctx.strokeStyle = `rgba(0,0,0,${0.55 * a})`; ctx.lineJoin = 'round'; ctx.strokeText(w.w, 0, 0);
+      if (key && active) { ctx.shadowColor = rgba(col, 0.7); ctx.shadowBlur = 24; }
+      ctx.fillStyle = rgba(col, a); ctx.fillText(w.w, 0, 0); ctx.shadowBlur = 0;
+      ctx.restore();
+      x += w.ww + space;
+    }
+  });
+}
+
+// ---------- scenes ----------
+const SCENES = {
+  // 1. hook: question in darkness, faint heart glow far away
+  hook_question(t, lt, d) {
+    background(t, 0.5); bokeh(t, 18, RED, 0.35);
+    heart(t, W/2, 760, 230 + lt * 18, 0.75 * clamp((d - lt) / 0.25));
+  },
+  // 2. something inside our body: silhouette + glowing chest point
+  hook_body(t, lt, d) {
+    background(t, 0.6); bokeh(t, 18, RED, 0.3);
+    const a = inOut(lt, d, 0.3, 0.25), z = 1.05 - 0.05 * ease(lt / d);
+    silhouette(t, W/2, 880, 1.5 * z, a);
+    heart(t, W/2 + 70, 930, 92 * z, a);
+  },
+  // 3. works nonstop: ECG
+  hook_ecg(t, lt, d) {
+    background(t, 0.7); bokeh(t, 20, RED, 0.3);
+    const a = inOut(lt, d, 0.25, 0.25);
+    ecg(t, 860, a, { amp: 1.9 });
+    text('24 JAM  •  7 HARI  •  SEUMUR HIDUP', W/2, 1110, 40, { alpha: a * clamp((lt - 0.5) / 0.4), weight: 600, spacing: 4, col: [255, 170, 175] });
+  },
+  // 4. before birth: womb glow, tiny heart
+  hook_womb(t, lt, d) {
+    background(t, 0.6, 0.15); bokeh(t, 22, [255, 150, 140], 0.35);
+    const a = inOut(lt, d, 0.3, 0.3);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const r = 230 + i * 85 + Math.sin(t * 1.2 + i) * 10;
+      ctx.beginPath(); ctx.arc(W/2, 780, r, 0, 6.283); ctx.strokeStyle = rgba([255, 140, 130], (0.16 - i * 0.025) * a); ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    heart(t, W/2, 790, 95 + 12 * ease(lt / d), a, [255, 90, 100]);
+    text('Bermula sejak dalam kandungan', W/2, 1160, 42, { alpha: a * clamp((lt - 0.4) / 0.4), weight: 500, col: [255, 200, 195] });
+  },
+  // 5. reveal: "Dialah jantung kita"
+  reveal(t, lt, d) {
+    background(t, 1); bokeh(t, 26);
+    const a = clamp(lt / 0.4) * clamp((d - lt) / 0.3);
+    heart(t, W/2, 780, 230 + 40 * easeOut(lt / 0.8), a);
+  },
+  // 6. sleeping: moon & stars, ECG continues
+  sleep(t, lt, d) {
+    background(t, 0.55); const a = inOut(lt, d);
+    ctx.globalCompositeOperation = 'lighter'; rng = 7;
+    for (let i = 0; i < 70; i++) { const x = rnd() * W, y = 250 + rnd() * 700; ctx.fillStyle = rgba(WHITE, a * (0.2 + 0.5 * rnd()) * (0.6 + 0.4 * Math.sin(t * 2 + i))); ctx.fillRect(x, y, 2.5, 2.5); }
+    ctx.globalCompositeOperation = 'source-over';
+    // crescent moon
+    ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(255,240,220,0.7)'; ctx.shadowBlur = 50;
+    ctx.beginPath(); ctx.arc(W/2 + 120, 560, 160, 0, 6.283); ctx.fillStyle = '#f6ecda'; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(W/2 + 192, 510, 145, 0, 6.283); ctx.fill();
+    ctx.restore();
+    ecg(t, 1060, a * 0.9, { amp: 1.1, bpm: 58 });
+    text('ketika tidur', W/2, 800, 40, { alpha: a * 0.7, weight: 400, spacing: 6 });
+  },
+  // 7. emotions: three words orbiting a beating heart
+  emotions(t, lt, d) {
+    background(t, 0.9); bokeh(t, 24); const a = inOut(lt, d);
+    heart(t, W/2, 800, 190, a);
+    const ws = TL.emoTimes || [];
+    const labels = [['KETAWA', 330], ['MENANGIS', 450], ['BERSEDIH', 1140]];
+    labels.forEach(([l, y], i) => {
+      const st = ws[i] ?? (i * d / 3); const k = easeOut((t - st) / 0.35);
+      text(l, W/2, y, 54, { alpha: a * k * 0.9, weight: 300, spacing: 14, col: [255, 205, 205] });
+    });
+  },
+  // 8. 100,000 counter
+  counter(t, lt, d) {
+    background(t, 1.1); bokeh(t, 30); const a = inOut(lt, d, 0.25, 0.3);
+    heart(t, W/2, 600, 160, a * 0.75);
+    const n = Math.round(100000 * easeOut((lt - 0.2) / Math.min(2.2, d * 0.6)));
+    text('±' + n.toLocaleString('en-US'), W/2, 930, 180, { alpha: a, weight: 800, glow: RED, glowSize: 40 });
+    text('degupan sehari', W/2, 1065, 50, { alpha: a * clamp((lt - 0.6) / 0.4), weight: 500, spacing: 3, col: [255, 190, 195] });
+  },
+  // 9. automatic, no command needed
+  automatic(t, lt, d) {
+    background(t, 0.9); bokeh(t, 22); const a = inOut(lt, d);
+    ecg(t, 820, a, { amp: 1.8 });
+    text('AUTOMATIK', W/2, 1110, 72, { alpha: a * clamp((lt - 0.2) / 0.4), weight: 800, spacing: 18, col: [255, 120, 130] });
+  },
+  // 10. we rest, heart doesn't
+  rest(t, lt, d) {
+    background(t, 0.75); bokeh(t, 18); const a = inOut(lt, d);
+    // left: battery (we tire)
+    const bx = 270, by = 780, lvl = 0.75 - 0.6 * ease(lt / d);
+    ctx.strokeStyle = rgba(WHITE, 0.8 * a); ctx.lineWidth = 6; ctx.strokeRect(bx - 110, by - 200, 220, 400); ctx.fillStyle = rgba(WHITE, 0.8 * a); ctx.fillRect(bx - 42, by - 228, 84, 26);
+    const lc = lvl < 0.3 ? [255, 160, 60] : [180, 230, 190];
+    ctx.fillStyle = rgba(lc, 0.85 * a); ctx.fillRect(bx - 94, by + 184 - 368 * lvl, 188, 368 * lvl);
+    text('Kita', bx, by + 290, 50, { alpha: a, weight: 600 });
+    // right: heart (keeps going)
+    heart(t, 780, 790, 150, a);
+    text('Jantung', 780, by + 290, 50, { alpha: a, weight: 600, col: [255, 140, 150] });
+  },
+  // 11. creation of Allah — golden light
+  divine(t, lt, d) {
+    background(t, 0.9, 0.9); bokeh(t, 30, GOLD, 0.45); const a = inOut(lt, d, 0.5, 0.4);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const ang = -Math.PI / 2 + (i - 4) * 0.16 + Math.sin(t * 0.25 + i) * 0.02;
+      const g = ctx.createLinearGradient(W/2, 0, W/2 + Math.cos(ang) * 1400, Math.sin(ang) * -1400);
+      ctx.save(); ctx.translate(W/2, -60); ctx.rotate(ang + Math.PI / 2 - Math.PI);
+      const lg = ctx.createLinearGradient(0, 0, 0, -1500); lg.addColorStop(0, rgba(GOLD, 0.10 * a)); lg.addColorStop(1, rgba(GOLD, 0));
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-90, -1500); ctx.lineTo(90, -1500); ctx.lineTo(8, 0); ctx.fill(); ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    heart(t, W/2, 800, 210, a * 0.9, [245, 170, 90]);
+  },
+  // 12. blessing we forget
+  forget(t, lt, d) {
+    background(t, 0.8, 0.5); bokeh(t, 26, GOLD, 0.35); const a = inOut(lt, d);
+    heart(t, W/2, 800, 200 - 25 * ease(lt / d), a * (0.9 - 0.3 * ease(lt / d)), [245, 150, 100]);
+  },
+  // 13. last beat → flatline
+  last_beat(t, lt, d) {
+    const k = ease(lt / d);
+    background(t, 0.6 * (1 - 0.6 * k)); const a = inOut(lt, d, 0.3, 0.2);
+    ecg(t, 860, a, { amp: 1.8, bpm: 50, flatAt: TL.flatAt });
+  },
+  // 14. wealth & rank left behind: words dissolve
+  left_behind(t, lt, d) {
+    background(t, 0.25); bokeh(t, 14, WHITE, 0.15); const a = inOut(lt, d, 0.3, 0.3);
+    ecg(t, 1060, a * 0.35, { amp: 1, flat: 1, col: [200, 200, 200] });
+    const items = ['HARTA', 'PANGKAT', 'KEJAYAAN', 'KEMEWAHAN'];
+    items.forEach((s, i) => {
+      const st = (TL.leftTimes?.[i] ?? i * 0.5);
+      const k = easeOut((t - st) / 0.3), fade = clamp((t - (TL.dissolveAt ?? (TL.scenes.find(x => x.type === 'left_behind').end - 1.0))) / 0.9);
+      const y = 360 + i * 150 - fade * 40;
+      ctx.save(); ctx.filter = `blur(${fade * 12}px)`;
+      text(s, W/2, y, 76, { alpha: a * k * (1 - fade) * 0.85, weight: 300, spacing: 16, col: [220, 220, 225] });
+      ctx.restore();
+    });
+  },
+  // 15. while it still beats: life returns, three good deeds
+  chance(t, lt, d) {
+    const k = ease(lt / 1.2);
+    background(t, 0.4 + 0.6 * k, 0.2); bokeh(t, 26, [255, 180, 150], 0.4 * k); const a = inOut(lt, d, 0.3, 0.3);
+    heart(t, W/2, 520, 170, a * k);
+    const deeds = ['Bertaubat', 'Berbuat baik', 'Memperbaiki diri'];
+    deeds.forEach((s, i) => {
+      const st = TL.deedTimes?.[i] ?? (1 + i * 0.6); const kk = easeOut((t - st) / 0.35);
+      text(s, W/2, 830 + i * 105 + (1 - kk) * 20, 60, { alpha: a * kk, weight: 600, col: i === 0 ? [255, 215, 160] : WHITE });
+    });
+  },
+  // 16. don't wait — closing line
+  gratitude(t, lt, d) {
+    background(t, 0.9, 0.6); bokeh(t, 30, GOLD, 0.4); const a = inOut(lt, d, 0.3, 0.4);
+    heart(t, W/2, 800, 220, a, [245, 160, 95]);
+  },
+  // 17. end card
+  endcard(t, lt, d) {
+    background(t, 0.7, 0.5); bokeh(t, 26, GOLD, 0.35); const a = clamp(lt / 0.6);
+    heart(t, W/2, 560, 150, a * 0.8, [245, 160, 95]);
+    text('Setiap degupan', W/2, 900, 80, { alpha: a * easeOut((lt - 0.2) / 0.6), weight: 300 });
+    text('adalah nikmat.', W/2, 1000, 84, { alpha: a * easeOut((lt - 0.4) / 0.6), weight: 800, col: GOLD });
+    text('Setiap nafas', W/2, 1160, 80, { alpha: a * easeOut((lt - 1.0) / 0.6), weight: 300 });
+    text('adalah peluang.', W/2, 1260, 84, { alpha: a * easeOut((lt - 1.2) / 0.6), weight: 800, col: GOLD });
+  },
+};
+
+// ---------- main draw ----------
+function drawFrame(t) {
+  const sc = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  const lt = t - sc.start, d = sc.end - sc.start;
+  SCENES[sc.type](t, lt, d);
+  // global soft fade between scenes (dip)
+  finish(t, sc.dim ?? 0);
+  if (!sc.noCaptions) captions(t);
+  // global fade in / out
+  const fi = 1, fo = clamp((TL.duration - t) / 0.6);
+  if (fi * fo < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - fi * fo})`; ctx.fillRect(0, 0, W, H); }
+}
+window.setTimeline = tl => { TL = tl; beatClock = { t: 0, phase: 0 }; };
+window.drawFrame = drawFrame;
+</script></body></html>
