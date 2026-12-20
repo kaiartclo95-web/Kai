@@ -1,7 +1,7 @@
 """Frame compositor: one full-screen plate at a time + cairo vector overlays.
 No picture-in-picture: every shot fills the 1080x1920 frame.
 """
-import math, subprocess, numpy as np, cairo
+import math, os, subprocess, numpy as np, cairo
 
 W, H, FPS, DUR = 1080, 1920, 30, 20.0
 NF = int(DUR * FPS)
@@ -189,8 +189,9 @@ def render(spec, out_path, audio=None):
         s["reader"] = None
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-"]
-    if audio: cmd += ["-i", audio, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-ar", "48000"]
-    cmd += ["-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
+    if audio: cmd += ["-i", audio, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k" if os.environ.get("FINAL") == "1" else "256k", "-ar", "48000"]
+    FINAL = os.environ.get("FINAL") == "1"
+    cmd += ["-c:v", "libx264", "-crf", "12" if FINAL else "16", "-preset", "slow" if FINAL else "medium", "-pix_fmt", "yuv420p",
             "-profile:v", "high", "-movflags", "+faststart", "-frames:v", str(NF), "-t", f"{DUR}", out_path]
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for fi in range(NF):

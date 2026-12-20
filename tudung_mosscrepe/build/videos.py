@@ -367,5 +367,5 @@ if __name__ == "__main__":
     print("timing from VO alignment:", A)
     for n in which:
         name, fn = VIDEOS[n]
-        E.render(fn(), f"{OUT}/{name}_PREVIEW.mp4", VO)
+        E.render(fn(), f"{OUT}/{name}_{'FINAL' if os.environ.get('FINAL') == '1' else 'PREVIEW'}.mp4", VO)
         print("done", name)

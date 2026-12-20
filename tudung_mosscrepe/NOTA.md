@@ -39,10 +39,11 @@ Pointer awning & jahitan dijejak (Lucas-Kanade) supaya ikut pergerakan kepala.
 1. `build/mkplate.sh` → plates (WORK=folder dengan src/c01..c09.mp4)
 2. ElevenLabs `text-to-speech/{voice}/with-timestamps` (SEKALI sahaja) → `build/master_vo.py resp.json vo/`
    (EQ, de-ess, compress 3:1, loudnorm 2-pass -14 LUFS, limiter, pad tepat 20s, word timings)
-3. `build/videos.py all <plates> <out> vo/vo_master_20s.wav vo/alignment.json`
+3. `[FINAL=1] build/videos.py all <plates> <out> vo/vo_master_20s.wav vo/alignment.json`
    (untuk VO fail pengguna: `build/prep_vo_file.py vo.mp3 whisper_words.json vo/` menggantikan langkah 2)
 
 ## Status
 - [x] VO master (fail Athira daripada pengguna, tiada kredit ElevenLabs digunakan oleh Claude)
 - [x] 4 preview disegerakkan dengan timestamp VO (`preview/`), QC: 600 frame, 1080×1920, 30fps, 20.000s, -14.3 LUFS / -1.4 dBTP, 0 black frame
-- [ ] Kelulusan preview → export final
+- [x] Preview diluluskan pengguna
+- [x] Export final (`final/*_FINAL.mp4`): H.264 CRF 12 preset slow, AAC 48kHz. QC: 600 frame, 1080×1920, 30fps, video & audio 20.000s, -14.3 LUFS / -1.4 dBTP, 0 black frame, 0 freeze, audio identik dalam keempat-empat video
